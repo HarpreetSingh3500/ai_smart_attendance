@@ -1,0 +1,18 @@
+# utils
+numpy
+pandas
+
+# face recognization
+scikit-learn
+dlib-bin 
+# dlib-19.24.99-cp312-cp312-win_amd64.whl
+git+https://github.com/ageitgey/face_recognition_models
+setuptools<70.0.0
+
+supabase # db
+bcrypt # hashing & salting
+
+segno # qr generation from url
+pillow #img processing like resize,flip etc
+
+streamlit
