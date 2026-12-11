@@ -61,6 +61,7 @@ def style_base_layout():
             h2{
                 font-family: 'Climate Crisis', sans-serif !important;
                 font-size: 1.8rem !important;
+                font-weight:normal !important;
                 line-height: 0.9 !important;
                 margin-bottom: 0rem !important;
             }
