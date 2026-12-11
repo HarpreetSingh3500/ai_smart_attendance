@@ -4,7 +4,7 @@ import face_recognition_models
 from sklearn.svm import SVC
 import streamlit as st
 
-from src.database.db import get_all_student
+from src.database.db import get_all_students
 
 @st.cache_resource
 def load_dlib_models():
@@ -30,8 +30,8 @@ def get_face_embeddings(img_np):
     encodings = []
 
     for face in faces:
-        shape = sp[img_np,face]
-        face_descriptor = facerec.compute_face_desciptor(img_np,shape,1)
+        shape = sp(img_np,face)
+        face_descriptor = facerec.compute_face_descriptor(img_np,shape,1)
 
         encodings.append(np.array(face_descriptor))
 
@@ -43,7 +43,7 @@ def get_trained_model():
     x = []
     y = []
 
-    student_db = get_all_student()
+    student_db = get_all_students()
 
     if not student_db:
         return None
