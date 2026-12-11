@@ -16,3 +16,6 @@ segno # qr generation from url
 pillow #img processing like resize,flip etc
 
 streamlit
+
+librosa # load-edit-modify , segments cut, noise removal for audio files
+resemblyzer # creating and matching embeddings for audio data
