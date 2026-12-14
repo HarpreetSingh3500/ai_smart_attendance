@@ -267,19 +267,20 @@ def teacher_tab_attendance_records():
     st.dataframe(display_df,width="stretch",hide_index=True)
 
 
-def login_teacher(username,password):
-    if not username or not password:
+def login_teacher(teacher_username,teacher_pass):
+
+    if not teacher_username.strip() or not teacher_pass.strip():
         return False, "All fields are required!"
 
-    teacher = teacher_login(username,password)
+    teacher = teacher_login(teacher_username,teacher_pass)
 
     if teacher:
         st.session_state.user_role = "teacher"
         st.session_state.teacher_data = teacher
         st.session_state.is_logged_in = True
-        return True
+        return True, ""
         
-    return False
+    return False, "Invalid username and password combo!"
 
      
 def teacher_screen_login():
@@ -304,13 +305,13 @@ def teacher_screen_login():
     with btnc1:
 
         if st.button("Login",icon=":material/passkey:",shortcut="control+enter",width="stretch"):
-            if login_teacher(teacher_username,teacher_pass):
-                if "teacher_data" in st.session_state:
-                    st.toast("Welcome back!",icon='😊')
-                    time.sleep(1)
-                    st.rerun()
+            success, message = login_teacher(teacher_username,teacher_pass)
+            if success:
+                st.toast("Welcome back!",icon='😊')
+                time.sleep(1)
+                st.rerun()
             else:
-                st.error("Invalid username and password combo!")
+                st.error(message)
 
     with btnc2:
         if st.button("Register Instead",type="primary",icon=":material/passkey:",width="stretch"):
