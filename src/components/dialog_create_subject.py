@@ -18,5 +18,5 @@ def create_subject_dialog(teacher_id):
                 st.rerun()
             except Exception as e:
                 st.error(f"Error:{str(e)}")
-            else:
-                st.warning("Please fill all the fields!")
+        else:
+            st.warning("Please fill all the fields!")
