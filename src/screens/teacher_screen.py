@@ -1,9 +1,7 @@
 import streamlit as st
 import time
-import numpy as np
 import pandas as pd
 from datetime import datetime
-from src.database.config import supabase
 from src.components.header import header_dashboard
 from src.ui.base_layout import style_background_dashboard, style_base_layout
 from src.components.footer import footer_dashboard
@@ -14,7 +12,6 @@ from src.components.dialog_add_photo import add_photos_dialog
 from src.components.dialog_attendance_results import attendance_result_dialog
 from src.components.dialog_voice_attendance import voice_attendance_dialog
 from src.components.subject_card import subject_card
-from src.pipelines.face_pipeline import predict_attendacne
 
 
 def teacher_screen():
@@ -40,6 +37,7 @@ def teacher_dashboard():
         st.subheader(f"""Welcome, {teacher_data['name']}""")
         if st.button("Logout",type="secondary",key="loginbackbtn", shortcut="control+backspace"):
             st.session_state['is_logged_in'] = False
+            st.session_state.active_dialog = None
             del st.session_state.teacher_data
             st.rerun()
 
@@ -53,18 +51,21 @@ def teacher_dashboard():
         type1 = "primary" if st.session_state.current_teacher_tab == "take_attendance" else "tertiary"
         if st.button("Take Attendance",type=type1,width="stretch",icon=":material/ar_on_you:"):
             st.session_state.current_teacher_tab = "take_attendance"
+            st.session_state.active_dialog = None
             st.rerun()
 
     with tab2:
         type2 = "primary" if st.session_state.current_teacher_tab == "manage_subjects" else "tertiary"
         if st.button("Manage Subjects",type=type2,width="stretch",icon=":material/book_ribbon:"):
             st.session_state.current_teacher_tab = "manage_subjects"
+            st.session_state.active_dialog = None
             st.rerun()
 
     with tab3:
         type3 = "primary" if st.session_state.current_teacher_tab == "attendance_records" else "tertiary"
         if st.button("Attendance Records",type=type3,width="stretch",icon=":material/cards_stack:"):
             st.session_state.current_teacher_tab = "attendance_records"
+            st.session_state.active_dialog = None
             st.rerun()
 
     st.divider()
@@ -105,6 +106,7 @@ def teacher_tab_take_attendance():
 
     with col2:
         if st.button("Add Photos",type="primary",icon=":material/photo_prints:",width="content"):
+            st.session_state.active_dialog = None
             add_photos_dialog()
     
     selected_subject_id = subject_options[selected_subject_label]
@@ -126,66 +128,33 @@ def teacher_tab_take_attendance():
     with c1:
         if st.button("Clear All Photos", width="stretch",type="tertiary", icon=":material/delete:",disabled=not has_photos):
             st.session_state.attendance_images = []
+            st.session_state.attendance_results = None
+            st.session_state.run_face_analysis = False
+            st.session_state.active_dialog = None
             st.rerun()
+
+    if "active_dialog" not in st.session_state:
+        st.session_state.setdefault("active_dialog", None)
 
     with c2:
 
         if st.button("Run Face Analysis",width="stretch",type="secondary",icon=":material/analytics:",disabled=not has_photos):
-
-            with st.spinner("Detecting Student Face IDs..."):
-
-                all_detected_ids = {}
-
-                for idx,img in enumerate(st.session_state.attendance_images):
-
-                    img_np = np.array(img.convert('RGB'))
-
-                    detected,_,_ = predict_attendacne(img_np)
-
-                    if detected:
-                        for sid in detected.keys():
-                            student_id = int(sid)
-
-                            all_detected_ids.setdefault(student_id,[]).append(f"Photo{idx+1}")
-
-
-                enrolled_res = supabase.table("subject_students").select("*, students(*)").eq('subject_id',selected_subject_id).execute()
-                enrolled_students = enrolled_res.data
-
-                if not enrolled_students:
-                    st.warning("No students enrolled in this course")
-                else:
-
-                    results, attendance_to_log = [],[]
-                    current_timestamp = datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
-
-                    for node in enrolled_students:
-
-                        student = node['students']
-                        sources =  all_detected_ids.get(int(student['student_id']),[]) 
-
-                        is_present = len(sources) > 0 
-
-                        results.append({
-                            "Name": student['name'],
-                            "ID": student['student_id'],
-                            "Source": ",".join(sources) if is_present else "-",
-                            "Status": "✅Present" if is_present else "❌Absent"
-                        })
-
-                        attendance_to_log.append({
-                            "student_id": student['student_id'],
-                            "subject_id": selected_subject_id,
-                            "timestamp": current_timestamp,
-                            "is_present": bool(is_present)
-                        })
-
-                attendance_result_dialog(pd.DataFrame(results),attendance_to_log)
+            st.session_state.active_dialog = "face_analysis"
+            st.session_state.run_face_analysis = True
+            st.session_state.analysis_subject_id = selected_subject_id
+            st.session_state.attendance_results = None
+            st.rerun()
 
     with c3:
         if st.button("Use Voice Attendance",type="primary",width="stretch",icon=":material/mic:"):
-            voice_attendance_dialog(selected_subject_id)
+            st.session_state.active_dialog = "voice"
+            st.session_state.voice_attendance_results = None
+            st.rerun()
 
+    if st.session_state.active_dialog == "face_analysis":
+        attendance_result_dialog()
+    elif st.session_state.active_dialog == "voice":
+        voice_attendance_dialog(selected_subject_id)
 
 def teacher_tab_manage_subjects():
     teacher_id = st.session_state.teacher_data['teacher_id']

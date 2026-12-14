@@ -5,7 +5,11 @@ from src.pipelines.voice_pipeline import process_bulk_audio
 from src.database.config import supabase
 from src.components.dialog_attendance_results import show_attendance_result
 
-@st.dialog("Voice Attendance")
+def _close_voice_dialog():
+    st.session_state.active_dialog = None
+    st.session_state.voice_attendance_results = None
+
+@st.dialog("Voice Attendance",on_dismiss=_close_voice_dialog)
 def voice_attendance_dialog(selected_subject_id):
     st.write("Record audio of students saying I am present. Then AI will recognize the students")
 
@@ -47,7 +51,7 @@ def voice_attendance_dialog(selected_subject_id):
                 results.append({
                     "Name": student['name'],
                     "ID": student['student_id'],
-                    "Source": score if is_present else "-",
+                    "Source": f"{score:.2f}" if is_present else "-",
                     "Status": "✅Present" if is_present else "❌Absent"
                 })
             
@@ -64,5 +68,9 @@ def voice_attendance_dialog(selected_subject_id):
         st.divider()
         df_results, logs = st.session_state.voice_attendance_results
         show_attendance_result(df_results,logs)
+
+    if st.button("Close",width="stretch"):
+        _close_voice_dialog()
+        st.rerun()
 
 

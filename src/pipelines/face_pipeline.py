@@ -6,7 +6,7 @@ import streamlit as st
 
 from src.database.db import get_all_students
 
-@st.cache_resource
+@st.cache_resource(show_spinner=False)
 def load_dlib_models():
 
     detector = dlib.get_frontal_face_detector()
@@ -37,7 +37,7 @@ def get_face_embeddings(img_np):
 
     return encodings
 
-@st.cache_resource
+@st.cache_resource(show_spinner=False)
 def get_trained_model():
 
     x = []
@@ -74,7 +74,7 @@ def train_classifier():
     model_data = get_trained_model()
     return bool(model_data)
 
-def predict_attendacne(class_image_np):
+def predict_attendance(class_image_np):
 
     encodings = get_face_embeddings(class_image_np)
 

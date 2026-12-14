@@ -5,7 +5,7 @@ from PIL import Image
 from src.components.header import header_dashboard
 from src.components.footer import footer_dashboard
 from src.ui.base_layout import style_base_layout,style_background_dashboard
-from src.pipelines.face_pipeline import predict_attendacne, get_face_embeddings, train_classifier
+from src.pipelines.face_pipeline import predict_attendance, get_face_embeddings, train_classifier
 from src.pipelines.voice_pipeline import get_voice_embedding
 from src.database.db import get_all_students, create_student, get_student_subjects, get_student_attendance, unenroll_student_to_subject
 from src.components.dialog_enroll import enroll_dialog
@@ -110,7 +110,7 @@ def student_screen():
         img = np.array(Image.open(photo_source))
 
         with st.spinner("AI is scanning..."):
-            detected, all_ids, num_faces = predict_attendacne(img)
+            detected, all_ids, num_faces = predict_attendance(img)
 
             if num_faces == 0:
                 st.warning("No face detected!")
