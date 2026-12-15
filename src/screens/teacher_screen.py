@@ -121,6 +121,12 @@ def teacher_tab_take_attendance():
 
             with gallery_cols[idx % 4]:
                 st.image(img, width="stretch",caption=f"Photo {idx+1}")
+                if st.button("Delete",icon=":material/delete:",width="stretch",type="tertiary",key=f"delete_photo_{idx}"):
+                    st.session_state.attendance_images.pop(idx)
+                    st.session_state.attendance_results = None
+                    st.session_state.run_face_analysis = False
+                    st.session_state.active_dialog = None
+                    st.rerun()
 
     has_photos = bool(st.session_state.attendance_images)
     c1,c2,c3 = st.columns(3)
