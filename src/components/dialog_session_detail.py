@@ -19,7 +19,7 @@ def session_detail_dialog(session_meta: dict, students_df: pd.DataFrame):
     st.dataframe(
         students_df[["Student","Status"]],
         hide_index= True,
-        use_container_width=True
+        width="stretch"
     )
 
     if st.button("Close",width="stretch"):
