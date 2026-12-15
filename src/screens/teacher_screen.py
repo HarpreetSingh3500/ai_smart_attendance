@@ -11,6 +11,7 @@ from src.components.dialog_share_subject import share_subject_dialog
 from src.components.dialog_add_photo import add_photos_dialog
 from src.components.dialog_attendance_results import attendance_result_dialog
 from src.components.dialog_voice_attendance import voice_attendance_dialog
+from src.components.dialog_session_detail import session_detail_dialog
 from src.components.subject_card import subject_card
 
 
@@ -205,6 +206,7 @@ def teacher_tab_attendance_records():
     records = get_attendance_for_teacher(teacher_id)
 
     if not records:
+        st.info("No attendance records found yet.")
         return
 
     data = []
@@ -217,30 +219,78 @@ def teacher_tab_attendance_records():
             "Time": datetime.fromisoformat(ts).strftime("%Y-%m-%d %I:%M %p") if ts else "N'A",
             "Subject": r['subjects']['name'],
             "Subject Code": r['subjects']['subject_code'],
+            "Student": r["students"]["name"] if r.get("students") else f"ID {r.get("student_id")}",
             "is_present": bool(r.get('is_present',False))
         })
 
     df = pd.DataFrame(data)
 
-    summary = (
-        df.groupby(['ts_group','Time','Subject','Subject Code'])
+    sessions = (
+        df.groupby(['ts_group','Time','Subject','Subject Code'], as_index=False)
         .agg(
             Present_Count = ('is_present','sum'),
             Total_Count = ('is_present','count')
-        ).reset_index()
+        )
+        .sort_values(by="ts_group",ascending=False)
+        .reset_index()
     )
 
-    summary['Attendance Stats'] = (
-        "✅" + summary['Present_Count'].astype(str)+"/"
-        + summary['Total_Count'].astype(str)+' Students'
+    
+    st.markdown(
+        "<hr style='margin: 0.8rem 0; border: none; border-top: 2px solid black;' />",
+        unsafe_allow_html=True,
     )
 
-    display_df = (summary.sort_values(by='ts_group', ascending=False)
-                  [['Time','Subject','Subject Code', 'Attendance Stats']]
-                  )
+    h1,h2,h3,h4,h5 = st.columns([2.2, 1.8, 1.3, 1.8, 1.2])
+    h1.markdown("**Time**")
+    h2.markdown("**Subject**")
+    h3.markdown("**Code**")
+    h4.markdown("**Attendance**")
+    h5.markdown("**Report**")
 
-    st.dataframe(display_df,width="stretch",hide_index=True)
+    st.markdown(
+        "<hr style='margin: 0.4rem 0; border: none; border-top: 2px solid black;' />",
+        unsafe_allow_html=True,
+    )
 
+    st.session_state.setdefault("selected_attendance_session",None)
+
+    for idx, row in sessions.iterrows():
+        c1,c2,c3,c4,c5 = st.columns([2.2, 1.8, 1.3, 1.8, 1.2],vertical_alignment="center")
+        c1.write(row["Time"])
+        c2.write(row["Subject"])
+        c3.write(row["Subject Code"])
+        c4.write(f"✅ {int(row['Present_Count'])}/{int(row['Total_Count'])} Students")
+
+        with c5:
+            if st.button("View", key=f"view_session_{idx}_{row['ts_group']}", width="stretch"):
+                st.session_state.selected_attendance_session = {
+                    "ts_group": row["ts_group"],
+                    "Time": row["Time"],
+                    "Subject": row["Subject"],
+                    "Subject Code": row["Subject Code"]
+                }
+                st.session_state.active_dialog = "session_report"
+                st.rerun()
+
+        st.markdown(
+            "<hr style='margin: 0.4rem 0; border: none; border-top: 1px solid rgba(18, 21, 38, 0.14);' />",
+            unsafe_allow_html=True,
+        )
+
+    if (st.session_state.get("active_dialog") == "session_report" and st.session_state.get("selected_attendance_session")):
+        meta = st.session_state.selected_attendance_session
+        session_rows = df[
+            (df["ts_group"] == meta["ts_group"]) 
+            & (df["Subject"] == meta["Subject"])
+            & (df["Subject Code"] == meta["Subject Code"])
+        ].copy()
+
+        session_rows["Status"] = session_rows["is_present"].map(
+            {True: "✅Present", False: "❌Absent"}
+        )
+        session_detail_dialog(meta,session_rows)
+    
 
 def login_teacher(teacher_username,teacher_pass):
 
