@@ -42,6 +42,8 @@ def student_dashboard():
         subjects = get_student_subjects(student_id)
         logs = get_student_attendance(student_id)
 
+    if not subjects:
+        st.info("You are not enrolled in any subjects yet. Click the button above to enroll!")
 
     stats_map = {}
     for log in logs:
